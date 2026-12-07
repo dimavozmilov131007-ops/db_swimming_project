@@ -1,0 +1,133 @@
+{% extends "competitions/base.html" %}
+
+{% block title %}Мой профиль — Соревнования по плаванию{% endblock %}
+
+{% block content %}
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Личный профиль</h1>
+      <p class="page-subtitle">Информация об учётной записи и вашей спортивной карточке</p>
+    </div>
+    <div class="actions-inline">
+      <a class="btn btn-primary" href="{% url 'competitions:profile_edit' %}">Редактировать данные</a>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <h2 style="margin-top: 0; font-size: 1.15rem;">Учётная запись</h2>
+      <p><strong>Логин:</strong> {{ user.username }}</p>
+      <p><strong>Email:</strong> {{ user.email|default:"Не указан" }}</p>
+      <p>
+        <strong>Роль:</strong>
+        {% if profile %}
+          <span class="badge">{{ profile.get_role_display }}</span>
+        {% elif user.is_superuser %}
+          <span class="badge">Организатор</span>
+        {% else %}
+          <span class="badge">Пользователь</span>
+        {% endif %}
+      </p>
+      <p style="margin-bottom: 0;"><strong>Дата регистрации:</strong> {{ user.date_joined|date:"d.m.Y H:i" }}</p>
+    </div>
+
+    {% if athlete %}
+      <div class="card">
+        <h2 style="margin-top: 0; font-size: 1.15rem;">Карточка спортсмена</h2>
+        <p><strong>ФИО:</strong> {{ athlete.last_name }} {{ athlete.first_name }} {{ athlete.middle_name }}</p>
+        <p><strong>Пол:</strong> {{ athlete.get_gender_display }}</p>
+        <p><strong>Дата рождения:</strong> {{ athlete.birth_date|date:"d.m.Y" }}</p>
+        <p><strong>Разряд:</strong> {{ athlete.rank|default:"Без разряда" }}</p>
+        <p style="margin-bottom: 0;"><strong>Команда:</strong> {{ athlete.team|default:"Не состоит в команде" }}</p>
+      </div>
+    {% elif coach %}
+      <div class="card">
+        <h2 style="margin-top: 0; font-size: 1.15rem;">Карточка тренера</h2>
+        <p><strong>ФИО:</strong> {{ coach.last_name }} {{ coach.first_name }} {{ coach.middle_name }}</p>
+        <p><strong>Пол:</strong> {{ coach.get_gender_display }}</p>
+        <p><strong>Дата рождения:</strong> {{ coach.birth_date|date:"d.m.Y" }}</p>
+        <p style="margin-bottom: 0;"><strong>Стаж:</strong> {{ coach.experience }} лет</p>
+      </div>
+    {% else %}
+      <div class="card">
+        <h2 style="margin-top: 0; font-size: 1.15rem;">Права и доступ</h2>
+        <p style="margin-bottom: 0;">
+          Вам доступны управление корпусами, заплывами, тренерами, командами, спортсменами и результатами соревнований.
+        </p>
+      </div>
+    {% endif %}
+  </div>
+
+  {% if athlete %}
+    <div class="card" style="margin-top: 20px;">
+      <div class="page-header" style="margin-bottom: 14px;">
+        <h2 style="margin: 0; font-size: 1.15rem;">Мои заявки и результаты</h2>
+        <a class="btn btn-outline btn-sm" href="{% url 'competitions:athlete_apply' %}">Подать новую заявку</a>
+      </div>
+      {% if athlete_results %}
+        <div class="table-wrap" style="box-shadow: none;">
+          <table>
+            <thead>
+              <tr>
+                <th>Заплыв</th>
+                <th>Корпус</th>
+                <th>Порядковый №</th>
+                <th>Сплит</th>
+                <th>Итоговое время</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for r in athlete_results %}
+                <tr>
+                  <td><a href="{% url 'competitions:heat_detail' r.heat.pk %}">{{ r.heat }}</a></td>
+                  <td>№{{ r.heat.venue.building_number }} ({{ r.heat.venue.pool_length }} м)</td>
+                  <td>{{ r.lane_order|default:"—" }}</td>
+                  <td>{{ r.split_time|default:"—" }}</td>
+                  <td><strong>{{ r.final_time|default:"Ожидается" }}</strong></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty-state">У вас пока нет заявок на заплывы.</div>
+      {% endif %}
+    </div>
+  {% endif %}
+
+  {% if coach %}
+    <div class="card" style="margin-top: 20px;">
+      <div class="page-header" style="margin-bottom: 14px;">
+        <h2 style="margin: 0; font-size: 1.15rem;">Мои команды</h2>
+        <div class="actions-inline">
+          <a class="btn btn-outline btn-sm" href="{% url 'competitions:coach_team_create' %}">+ Создать команду</a>
+          <a class="btn btn-primary btn-sm" href="{% url 'competitions:coach_apply' %}">Заявить команду на заплыв</a>
+        </div>
+      </div>
+      {% if coach_teams %}
+        <div class="table-wrap" style="box-shadow: none;">
+          <table>
+            <thead>
+              <tr>
+                <th>Название</th>
+                <th>Регион</th>
+                <th>Участников</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for team in coach_teams %}
+                <tr>
+                  <td><strong>{{ team.name }}</strong></td>
+                  <td>{{ team.region }}</td>
+                  <td>{{ team.members_count }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty-state">У вас пока нет созданных команд.</div>
+      {% endif %}
+    </div>
+  {% endif %}
+{% endblock %}

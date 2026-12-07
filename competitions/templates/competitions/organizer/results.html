@@ -1,0 +1,31 @@
+{% extends "competitions/base.html" %}
+{% block title %}Результаты — Организатор{% endblock %}
+{% block content %}
+  <div class="page-header">
+    <h1 class="page-title">Управление результатами и заявками</h1>
+    <a class="btn btn-primary" href="{% url 'competitions:org_result_add' %}">+ Добавить запись</a>
+  </div>
+  {% include "competitions/organizer/_nav.html" %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Спортсмен</th><th>Заплыв</th><th>№</th><th>Сплит</th><th>Итоговое время</th><th>Действия</th></tr></thead>
+      <tbody>
+        {% for r in results %}
+          <tr>
+            <td>{{ r.athlete.last_name }} {{ r.athlete.first_name }} {{ r.athlete.middle_name }}</td>
+            <td>{{ r.heat }}</td>
+            <td>{{ r.lane_order|default:"—" }}</td>
+            <td>{{ r.split_time|default:"—" }}</td>
+            <td>{{ r.final_time|default:"—" }}</td>
+            <td class="actions-inline">
+              <a class="btn btn-outline btn-sm" href="{% url 'competitions:org_result_edit' r.pk %}">Изменить</a>
+              <a class="btn btn-danger btn-sm" href="{% url 'competitions:org_result_delete' r.pk %}">Удалить</a>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6" class="empty-state">Записей нет.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}

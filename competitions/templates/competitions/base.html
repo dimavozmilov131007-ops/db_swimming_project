@@ -1,0 +1,74 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Соревнования по плаванию{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'competitions/css/styles.css' %}">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="{% url 'competitions:home' %}">
+        <span class="brand-badge">АшдваО</span>
+        <span>Соревнования по плаванию</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Основная навигация">
+        <a class="nav-link" href="{% url 'competitions:heat_list' %}">Заплывы</a>
+        <a class="nav-link" href="{% url 'competitions:venue_list' %}">Корпуса</a>
+        <a class="nav-link" href="{% url 'competitions:team_list' %}">Команды</a>
+        <a class="nav-link" href="{% url 'competitions:athlete_list' %}">Спортсмены</a>
+        <a class="nav-link" href="{% url 'competitions:coach_list' %}">Тренеры</a>
+        <a class="nav-link" href="{% url 'competitions:result_list' %}">Результаты</a>
+
+        {% if user.is_authenticated and user.profile %}
+          {% if user.profile.role == 'ATHLETE' %}
+            <a class="nav-link" href="{% url 'competitions:athlete_apply' %}">Заявка спортсмена</a>
+          {% elif user.profile.role == 'COACH' %}
+            <a class="nav-link" href="{% url 'competitions:coach_apply' %}">Заявка команды</a>
+          {% elif user.profile.role == 'ORGANIZER' %}
+            <a class="nav-link" href="{% url 'competitions:org_heats' %}">Управление (Организатор)</a>
+          {% endif %}
+        {% endif %}
+      </nav>
+
+      <div class="auth-bar">
+        {% if user.is_authenticated %}
+          <a class="nav-link" href="{% url 'competitions:profile' %}" style="font-weight: 600;">
+            {{ user.username }}
+          </a>
+          {% if user.profile %}
+            <span class="role-pill">{{ user.profile.get_role_display }}</span>
+          {% endif %}
+          <a class="btn btn-light btn-sm" href="{% url 'competitions:logout' %}">Выйти</a>
+        {% else %}
+          <a class="btn btn-light btn-sm" href="{% url 'competitions:login' %}">Войти</a>
+          <a class="btn btn-primary btn-sm" href="{% url 'competitions:register' %}">Регистрация</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <div class="container">
+      {% if messages %}
+        <div class="messages">
+          {% for message in messages %}
+            <div class="alert alert-{{ message.tags|default:'info' }}">{{ message }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      Система учёта спортсменов, команд, заплывов и результатов по плаванию
+    </div>
+  </footer>
+</body>
+</html>

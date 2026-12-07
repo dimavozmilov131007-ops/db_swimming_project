@@ -1,0 +1,90 @@
+{% extends "competitions/base.html" %}
+
+{% block title %}Заявка команды — Соревнования по плаванию{% endblock %}
+
+{% block content %}
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Заявка команды на заплыв</h1>
+      <p class="page-subtitle">Тренер: <strong>{{ coach }}</strong></p>
+    </div>
+    <a class="btn btn-outline" href="{% url 'competitions:coach_team_create' %}">+ Создать команду</a>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <h2 style="margin-top: 0; font-size: 1.15rem;">Выберите заплыв и спортсменов</h2>
+      <form method="post">
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+          <div class="alert alert-error">{{ form.non_field_errors }}</div>
+        {% endif %}
+
+        {% for field in form %}
+          <div class="form-group">
+            <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% for error in field.errors %}
+              <div class="field-error">{{ error }}</div>
+            {% endfor %}
+          </div>
+        {% endfor %}
+
+        <button type="submit" class="btn btn-primary">Заявить выбранных спортсменов</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2 style="margin-top: 0; font-size: 1.15rem;">Ваши команды</h2>
+      {% for team in coach_teams %}
+        <div style="margin-bottom: 14px;">
+          <strong>{{ team.name }}</strong> ({{ team.region }}) — спортсменов: {{ team.athletes.count }}
+        </div>
+      {% empty %}
+        <div class="empty-state">За вами пока не закреплены команды.</div>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="card" style="margin-top: 20px;">
+    <h2 style="margin-top: 0; font-size: 1.15rem;">Заявки спортсменов ваших команд</h2>
+    {% if team_entries %}
+      <div class="table-wrap" style="box-shadow: none;">
+        <table>
+          <thead>
+            <tr>
+              <th>Спортсмен</th>
+              <th>Команда</th>
+              <th>Заплыв</th>
+              <th>№</th>
+              <th>Время</th>
+              <th>Действие</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for entry in team_entries %}
+              <tr>
+                <td><strong>{{ entry.athlete }}</strong></td>
+                <td>{{ entry.athlete.team }}</td>
+                <td>{{ entry.heat }}</td>
+                <td>{{ entry.lane_order|default:"—" }}</td>
+                <td>{{ entry.final_time|default:"—" }}</td>
+                <td>
+                  {% if not entry.final_time and not entry.split_time %}
+                    <form method="post" action="{% url 'competitions:coach_cancel_entry' entry.pk %}" onsubmit="return confirm('Отменить заявку спортсмена {{ entry.athlete }}?');">
+                      {% csrf_token %}
+                      <button type="submit" class="btn btn-danger btn-sm">Отменить</button>
+                    </form>
+                  {% else %}
+                    <span class="form-help">Завершён</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">Заявок на спортсменов ваших команд пока нет.</div>
+    {% endif %}
+  </div>
+{% endblock %}

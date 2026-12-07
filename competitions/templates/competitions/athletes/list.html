@@ -1,0 +1,41 @@
+{% extends "competitions/base.html" %}
+
+{% block title %}Спортсмены — Соревнования по плаванию{% endblock %}
+
+{% block content %}
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Спортсмены</h1>
+      <p class="page-subtitle">Зарегистрированные участники соревнований</p>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>ФИО</th>
+          <th>Пол</th>
+          <th>Дата рождения</th>
+          <th>Разряд</th>
+          <th>Команда</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for athlete in athletes %}
+          <tr>
+            <td><strong>{{ athlete.last_name }} {{ athlete.first_name }} {{ athlete.middle_name }}</strong></td>
+            <td>{{ athlete.get_gender_display }}</td>
+            <td>{{ athlete.birth_date|date:"d.m.Y" }}</td>
+            <td>{{ athlete.rank|default:"—" }}</td>
+            <td>{{ athlete.team|default:"Без команды" }}</td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="5" class="empty-state">Спортсмены пока не добавлены.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}

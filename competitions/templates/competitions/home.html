@@ -1,0 +1,121 @@
+{% extends "competitions/base.html" %}
+
+{% block title %}Главная — Соревнования по плаванию{% endblock %}
+
+{% block content %}
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Соревнования по плаванию</h1>
+      <p class="page-subtitle">Расписание заплывов, корпуса бассейнов, команды и протоколы результатов</p>
+    </div>
+    <div class="actions-inline">
+      {% if user.is_authenticated and user.profile %}
+        {% if user.profile.role == 'ATHLETE' %}
+          <a class="btn btn-primary" href="{% url 'competitions:athlete_apply' %}">Подать заявку на заплыв</a>
+        {% elif user.profile.role == 'COACH' %}
+          <a class="btn btn-primary" href="{% url 'competitions:coach_apply' %}">Заявить команду</a>
+        {% elif user.profile.role == 'ORGANIZER' %}
+          <a class="btn btn-primary" href="{% url 'competitions:org_heats' %}">Панель организатора</a>
+        {% endif %}
+      {% else %}
+        <a class="btn btn-primary" href="{% url 'competitions:register' %}">Зарегистрироваться</a>
+        <a class="btn btn-outline" href="{% url 'competitions:heat_list' %}">Смотреть заплывы</a>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-value">{{ counts.heats }}</div>
+      <div class="stat-label">Заплывов</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">{{ counts.venues }}</div>
+      <div class="stat-label">Корпусов</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">{{ counts.teams }}</div>
+      <div class="stat-label">Команд</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">{{ counts.athletes }}</div>
+      <div class="stat-label">Спортсменов</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">{{ counts.coaches }}</div>
+      <div class="stat-label">Тренеров</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">{{ counts.results }}</div>
+      <div class="stat-label">Заявок / результатов</div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <section class="card">
+      <div class="page-header" style="margin-bottom: 14px;">
+        <h2 style="margin: 0; font-size: 1.2rem;">Ближайшие заплывы</h2>
+        <a href="{% url 'competitions:heat_list' %}">Все заплывы →</a>
+      </div>
+      {% if heats %}
+        <div class="table-wrap" style="box-shadow: none;">
+          <table>
+            <thead>
+              <tr>
+                <th>Дистанция / Стиль</th>
+                <th>Старт (UTC)</th>
+                <th>Корпус</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for heat in heats %}
+                <tr>
+                  <td>
+                    <a href="{% url 'competitions:heat_detail' heat.pk %}">
+                      <strong>{{ heat.distance }} м</strong> — {{ heat.style }}
+                    </a>
+                  </td>
+                  <td>{{ heat.start_time|date:"d.m.Y H:i" }}</td>
+                  <td>№{{ heat.venue.building_number }} ({{ heat.venue.pool_length }} м)</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty-state">Заплывы пока не добавлены.</div>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <div class="page-header" style="margin-bottom: 14px;">
+        <h2 style="margin: 0; font-size: 1.2rem;">Последние заявки и результаты</h2>
+        <a href="{% url 'competitions:result_list' %}">Все результаты →</a>
+      </div>
+      {% if results %}
+        <div class="table-wrap" style="box-shadow: none;">
+          <table>
+            <thead>
+              <tr>
+                <th>Спортсмен</th>
+                <th>Заплыв</th>
+                <th>Время</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in results %}
+                <tr>
+                  <td>{{ item.athlete }}</td>
+                  <td>{{ item.heat.distance }} м, {{ item.heat.style }}</td>
+                  <td>{{ item.final_time|default:"—" }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty-state">Заявок и результатов пока нет.</div>
+      {% endif %}
+    </section>
+  </div>
+{% endblock %}

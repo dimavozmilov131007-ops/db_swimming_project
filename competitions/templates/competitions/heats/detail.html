@@ -1,0 +1,55 @@
+{% extends "competitions/base.html" %}
+
+{% block title %}Заплыв #{{ heat.pk }} — Соревнования по плаванию{% endblock %}
+
+{% block content %}
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Заплыв #{{ heat.pk }}: {{ heat.distance }} м, {{ heat.style }}</h1>
+      <p class="page-subtitle">
+        Старт: {{ heat.start_time|date:"d.m.Y H:i" }} UTC · Корпус №{{ heat.venue.building_number }} ({{ heat.venue.pool_length }} м, {{ heat.venue.address }})
+      </p>
+    </div>
+    <div class="actions-inline">
+      <a class="btn btn-outline" href="{% url 'competitions:heat_list' %}">← К списку заплывов</a>
+      {% if user.is_authenticated and user.profile %}
+        {% if user.profile.role == 'ATHLETE' %}
+          <a class="btn btn-primary" href="{% url 'competitions:athlete_apply_heat' heat.pk %}">Заявиться на заплыв</a>
+        {% elif user.profile.role == 'COACH' %}
+          <a class="btn btn-primary" href="{% url 'competitions:coach_apply_heat' heat.pk %}">Заявить команду</a>
+        {% endif %}
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Место</th>
+          <th>Спортсмен</th>
+          <th>Команда</th>
+          <th>Разряд</th>
+          <th>Сплит</th>
+          <th>Итоговое время</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for entry in entries %}
+          <tr>
+            <td>{{ entry.lane_order|default:"—" }}</td>
+            <td>{{ entry.athlete }}</td>
+            <td>{{ entry.athlete.team|default:"Без команды" }}</td>
+            <td>{{ entry.athlete.rank|default:"—" }}</td>
+            <td>{{ entry.split_time|default:"—" }}</td>
+            <td><strong>{{ entry.final_time|default:"—" }}</strong></td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="6" class="empty-state">На этот заплыв пока нет заявок и результатов.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}

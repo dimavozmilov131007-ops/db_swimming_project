@@ -1,0 +1,39 @@
+{% extends "competitions/base.html" %}
+
+{% block title %}Команды — Соревнования по плаванию{% endblock %}
+
+{% block content %}
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Команды</h1>
+      <p class="page-subtitle">Регионы, тренеры и численность участников</p>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Название</th>
+          <th>Регион</th>
+          <th>Тренер</th>
+          <th>Кол-во человек</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for team in teams %}
+          <tr>
+            <td><strong>{{ team.name }}</strong></td>
+            <td>{{ team.region }}</td>
+            <td>{{ team.coach }}</td>
+            <td><span class="badge">{{ team.members_count }}</span></td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="4" class="empty-state">Команды пока не добавлены.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}

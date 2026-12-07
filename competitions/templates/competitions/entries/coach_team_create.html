@@ -1,0 +1,110 @@
+{% extends "competitions/base.html" %}
+
+{% block title %}Создать команду — Соревнования по плаванию{% endblock %}
+
+{% block content %}
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Создание команды и набор состава</h1>
+      <p class="page-subtitle">Тренер: <strong>{{ coach }}</strong></p>
+    </div>
+    <a class="btn btn-outline" href="{% url 'competitions:coach_apply' %}">← К заявке команды</a>
+  </div>
+
+  <div class="card form-card">
+    <form method="post">
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+        <div class="alert alert-error">{{ form.non_field_errors }}</div>
+      {% endif %}
+
+      <h2 style="margin-top: 0; font-size: 1.15rem;">Данные команды</h2>
+      <div class="form-group">
+        <label class="form-label" for="{{ form.name.id_for_label }}">{{ form.name.label }}</label>
+        {{ form.name }}
+        {% for error in form.name.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="{{ form.region.id_for_label }}">{{ form.region.label }}</label>
+        {{ form.region }}
+        {% for error in form.region.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+      </div>
+
+      <hr style="border: none; border-top: 1px solid var(--border); margin: 22px 0;">
+
+      <h2 style="margin-top: 0; font-size: 1.15rem;">Существующие спортсмены</h2>
+      <div class="form-group">
+        <label class="form-label" for="{{ form.existing_athletes.id_for_label }}">{{ form.existing_athletes.label }}</label>
+        {{ form.existing_athletes }}
+        {% for error in form.existing_athletes.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+      </div>
+
+      <hr style="border: none; border-top: 1px solid var(--border); margin: 22px 0;">
+
+      <h2 style="margin-top: 0; font-size: 1.15rem;">Добавить новых спортсменов</h2>
+      <p class="form-help" style="margin-bottom: 14px;">
+        Заполните строки для всех спортсменов, которых хотите добавить сразу. Пустые строки будут проигнорированы.
+      </p>
+
+      {{ formset.management_form }}
+      <div id="new-athletes-list">
+        {% for a_form in formset %}
+          <div class="card new-athlete-block" style="box-shadow: none; background: var(--bg-subtle); margin-bottom: 14px;">
+            <div style="font-weight: 700; margin-bottom: 10px;">Спортсмен #{{ forloop.counter }}</div>
+            {% for field in a_form %}
+              <div class="form-group">
+                <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% for error in field.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+              </div>
+            {% endfor %}
+          </div>
+        {% endfor %}
+      </div>
+
+      <template id="empty-athlete-template">
+        <div class="card new-athlete-block" style="box-shadow: none; background: var(--bg-subtle); margin-bottom: 14px;">
+          <div style="font-weight: 700; margin-bottom: 10px;">Новый спортсмен</div>
+          {% for field in formset.empty_form %}
+            <div class="form-group">
+              <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {{ field }}
+            </div>
+          {% endfor %}
+        </div>
+      </template>
+
+      <div class="actions-inline" style="margin-bottom: 18px;">
+        <button type="button" id="add-athlete-btn" class="btn btn-outline btn-sm">+ Добавить ещё спортсмена</button>
+      </div>
+
+      <button type="submit" class="btn btn-primary">Создать команду и сохранить состав</button>
+    </form>
+  </div>
+
+  <script>
+    (function () {
+      const addBtn = document.getElementById("add-athlete-btn");
+      const listEl = document.getElementById("new-athletes-list");
+      const templateEl = document.getElementById("empty-athlete-template");
+      const totalFormsInput = document.querySelector('input[name="athletes-TOTAL_FORMS"]');
+
+      if (!addBtn || !listEl || !templateEl || !totalFormsInput) return;
+
+      addBtn.addEventListener("click", function () {
+        const index = parseInt(totalFormsInput.value, 10);
+        const html = templateEl.innerHTML.replaceAll("__prefix__", String(index));
+        const wrapper = document.createElement("div");
+        wrapper.innerHTML = html.trim();
+        const block = wrapper.firstElementChild;
+        const title = block.querySelector("div");
+        if (title) {
+          title.textContent = "Спортсмен #" + (index + 1);
+        }
+        listEl.appendChild(block);
+        totalFormsInput.value = String(index + 1);
+      });
+    })();
+  </script>
+{% endblock %}

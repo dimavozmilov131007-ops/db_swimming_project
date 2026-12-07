@@ -1,0 +1,25 @@
+{% extends "competitions/base.html" %}
+
+{% block title %}Корпуса — Соревнования по плаванию{% endblock %}
+
+{% block content %}
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Корпуса бассейнов</h1>
+      <p class="page-subtitle">Адреса, длина дорожек и режим работы</p>
+    </div>
+  </div>
+
+  <div class="grid-3">
+    {% for venue in venues %}
+      <div class="card">
+        <div class="badge" style="margin-bottom: 10px;">Корпус №{{ venue.building_number }}</div>
+        <h2 style="margin: 0 0 8px; font-size: 1.15rem;">Бассейн {{ venue.pool_length }} м</h2>
+        <p style="margin: 0 0 6px;"><strong>Адрес:</strong> {{ venue.address }}</p>
+        <p style="margin: 0; color: var(--text-muted);"><strong>Время работы:</strong> {{ venue.working_hours }}</p>
+      </div>
+    {% empty %}
+      <div class="card empty-state">Корпуса пока не добавлены.</div>
+    {% endfor %}
+  </div>
+{% endblock %}

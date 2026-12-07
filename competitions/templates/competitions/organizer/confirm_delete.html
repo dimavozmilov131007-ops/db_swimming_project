@@ -1,0 +1,18 @@
+{% extends "competitions/base.html" %}
+
+{% block title %}Удаление записи — Организатор{% endblock %}
+
+{% block content %}
+  <div class="page-header">
+    <h1 class="page-title">Подтверждение удаления</h1>
+  </div>
+
+  <div class="card form-card">
+    <p>Вы действительно хотите удалить запись: <strong>{{ object }}</strong>?</p>
+    <form method="post" class="actions-inline">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-danger">Удалить</button>
+      <a href="{% url cancel_url %}" class="btn btn-outline">Отмена</a>
+    </form>
+  </div>
+{% endblock %}

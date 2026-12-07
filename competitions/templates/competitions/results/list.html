@@ -1,0 +1,43 @@
+{% extends "competitions/base.html" %}
+
+{% block title %}Результаты и заявки — Соревнования по плаванию{% endblock %}
+
+{% block content %}
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Заявки и результаты заплывов</h1>
+      <p class="page-subtitle">Порядковые номера, сплиты и итоговое время</p>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Спортсмен</th>
+          <th>Команда</th>
+          <th>Заплыв</th>
+          <th>Место</th>
+          <th>Сплит</th>
+          <th>Итоговое время</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in results %}
+          <tr>
+            <td><strong>{{ item.athlete }}</strong></td>
+            <td>{{ item.athlete.team|default:"—" }}</td>
+            <td><a href="{% url 'competitions:heat_detail' item.heat.pk %}">{{ item.heat }}</a></td>
+            <td>{{ item.lane_order|default:"—" }}</td>
+            <td>{{ item.split_time|default:"—" }}</td>
+            <td><strong>{{ item.final_time|default:"Ожидается" }}</strong></td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="6" class="empty-state">Записей пока нет.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}
