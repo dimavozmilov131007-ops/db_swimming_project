@@ -17,6 +17,7 @@
   DB_HOST=127.0.0.1
   DB_PORT=5432
 ```
+```
 8) Ввести команды:
   python manage.py makemigrations
   python manage.py migrate
