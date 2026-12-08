@@ -129,6 +129,83 @@ def register_view(request):
     return render(request, "competitions/auth/register.html", {"form": form})
 
 
+@login_required
+def profile_view(request):
+    """Страница личного профиля пользователя с его информацией."""
+    profile: UserProfile | None = getattr(request.user, "profile", None)
+    athlete = profile.athlete if profile else None
+    coach = profile.coach if profile else None
+
+    athlete_results = []
+    coach_teams = []
+
+    if athlete:
+        athlete_results = (
+            Result.objects.filter(athlete=athlete)
+            .select_related("heat", "heat__venue")
+            .order_by("-heat__start_time")
+        )
+    if coach:
+        coach_teams = coach.teams.prefetch_related("athletes").all()
+
+    context = {
+        "profile": profile,
+        "role": get_user_role(request.user),
+        "athlete": athlete,
+        "coach": coach,
+        "athlete_results": athlete_results,
+        "coach_teams": coach_teams,
+    }
+    return render(request, "competitions/auth/profile.html", context)
+
+
+# --- Профиль пользователя и редактирование ---
+
+
+@login_required
+def profile_edit_view(request):
+    """Редактирование личной информации пользователя."""
+    profile: UserProfile | None = getattr(request.user, "profile", None)
+    athlete = profile.athlete if profile else None
+    coach = profile.coach if profile else None
+
+    if request.method == "POST":
+        user_form = UserAccountUpdateForm(request.POST, instance=request.user)
+        entity_form = None
+
+        if athlete:
+            entity_form = AthleteProfileUpdateForm(request.POST, instance=athlete)
+        elif coach:
+            entity_form = CoachProfileUpdateForm(request.POST, instance=coach)
+
+        is_valid = user_form.is_valid() and (
+            entity_form is None or entity_form.is_valid()
+        )
+        if is_valid:
+            user_form.save()
+            if entity_form:
+                entity_form.save()
+            messages.success(request, "Профиль успешно обновлён!")
+            return redirect("competitions:profile")
+    else:
+        user_form = UserAccountUpdateForm(instance=request.user)
+        entity_form = None
+        if athlete:
+            entity_form = AthleteProfileUpdateForm(instance=athlete)
+        elif coach:
+            entity_form = CoachProfileUpdateForm(instance=coach)
+
+    return render(
+        request,
+        "competitions/auth/profile_edit.html",
+        {
+            "user_form": user_form,
+            "entity_form": entity_form,
+            "profile": profile,
+        },
+    )
+
+
 # --- Публичные страницы просмотра данных (доступны любому пользователю) ---
 
 
@@ -267,6 +344,7 @@ def athlete_cancel_entry_view(request, result_id: int):
 
 @role_required(UserRole.COACH)
 def coach_apply_team_view(request, heat_id: int | None = None):
+    """Тренер заявляет команду на заплыв"""
     profile: UserProfile | None = getattr(request.user, "profile", None)
     coach = profile.coach if profile else None
     team_entries = (
@@ -313,6 +391,101 @@ def coach_apply_team_view(request, heat_id: int | None = None):
             "team_entries": team_entries,
         },
     )
+
+
+@role_required(UserRole.COACH)
+def coach_team_create_view(request):
+    """Тренер создает команду"""
+    profile: UserProfile | None = getattr(request.user, "profile", None)
+    coach = profile.coach if profile else None
+
+    if not coach:
+        messages.error(
+            request,
+            "К вашему аккаунту не привязана карточка тренера. Обратитесь к организатору.",
+        )
+        return redirect("competitions:home")
+
+    if request.method == "POST":
+        form = CoachTeamCreateForm(request.POST, coach=coach)
+        formset = NewAthleteFormSet(request.POST, prefix="athletes")
+        if form.is_valid() and formset.is_valid():
+            with transaction.atomic():
+                team = form.save(commit=False)
+                team.coach = coach
+                team.members_count = 0
+                team.save()
+
+                selected_athletes = form.cleaned_data.get("existing_athletes")
+                if selected_athletes:
+                    for athlete in selected_athletes:
+                        athlete.team = team
+                        athlete.save()
+
+                for athlete_form in formset:
+                    data = athlete_form.cleaned_data
+                    if data and (data.get("last_name") or data.get("first_name")):
+                        Athlete.objects.create(
+                            team=team,
+                            last_name=data["last_name"].strip(),
+                            first_name=data["first_name"].strip(),
+                            middle_name=data.get("middle_name", "").strip(),
+                            gender=data["gender"],
+                            birth_date=data["birth_date"],
+                            rank=data.get("rank") or "",
+                        )
+
+                team.sync_members_count()
+
+            messages.success(
+                request, f"Команда «{team.name}» создана, состав обновлён!"
+            )
+            return redirect("competitions:coach_apply")
+    else:
+        form = CoachTeamCreateForm(coach=coach)
+        formset = NewAthleteFormSet(prefix="athletes")
+
+    return render(
+        request,
+        "competitions/entries/coach_team_create.html",
+        {"form": form, "formset": formset, "coach": coach},
+    )
+
+
+@role_required(UserRole.COACH)
+@require_POST
+def coach_cancel_entry_view(request, result_id: int):
+    """Тренер отменяет заявку"""
+    profile: UserProfile | None = getattr(request.user, "profile", None)
+    coach = profile.coach if profile else None
+
+    if not coach:
+        messages.error(
+            request,
+            "К вашему аккаунту не привязана карточка тренера. Обратитесь к организатору.",
+        )
+        return redirect("competitions:home")
+
+    entry = get_object_or_404(
+        Result.objects.select_related("athlete", "athlete__team", "heat"),
+        pk=result_id,
+        athlete__team__coach=coach,
+    )
+
+    if entry.final_time or entry.split_time:
+        messages.error(
+            request,
+            "Нельзя отменить заявку, по которой уже внесены результаты заплыва.",
+        )
+        return redirect("competitions:coach_apply")
+
+    athlete_name = str(entry.athlete)
+    heat_title = str(entry.heat)
+    entry.delete()
+    messages.info(
+        request, f"Заявка спортсмена {athlete_name} на «{heat_title}» отменена."
+    )
+    return redirect("competitions:coach_apply")
 
 
 # --- Полный CRUD для организатора по всем сущностям ---
@@ -622,170 +795,3 @@ def organizer_result_delete(request, pk: int):
         "competitions/organizer/confirm_delete.html",
         "competitions:org_results",
     )
-
-
-@role_required(UserRole.COACH)
-def coach_team_create_view(request):
-    profile: UserProfile | None = getattr(request.user, "profile", None)
-    coach = profile.coach if profile else None
-
-    if not coach:
-        messages.error(
-            request,
-            "К вашему аккаунту не привязана карточка тренера. Обратитесь к организатору.",
-        )
-        return redirect("competitions:home")
-
-    if request.method == "POST":
-        form = CoachTeamCreateForm(request.POST, coach=coach)
-        formset = NewAthleteFormSet(request.POST, prefix="athletes")
-        if form.is_valid() and formset.is_valid():
-            with transaction.atomic():
-                team = form.save(commit=False)
-                team.coach = coach
-                team.members_count = 0
-                team.save()
-
-                selected_athletes = form.cleaned_data.get("existing_athletes")
-                if selected_athletes:
-                    for athlete in selected_athletes:
-                        athlete.team = team
-                        athlete.save()
-
-                for athlete_form in formset:
-                    data = athlete_form.cleaned_data
-                    if data and (data.get("last_name") or data.get("first_name")):
-                        Athlete.objects.create(
-                            team=team,
-                            last_name=data["last_name"].strip(),
-                            first_name=data["first_name"].strip(),
-                            middle_name=data.get("middle_name", "").strip(),
-                            gender=data["gender"],
-                            birth_date=data["birth_date"],
-                            rank=data.get("rank") or "",
-                        )
-
-                team.sync_members_count()
-
-            messages.success(
-                request, f"Команда «{team.name}» создана, состав обновлён!"
-            )
-            return redirect("competitions:coach_apply")
-    else:
-        form = CoachTeamCreateForm(coach=coach)
-        formset = NewAthleteFormSet(prefix="athletes")
-
-    return render(
-        request,
-        "competitions/entries/coach_team_create.html",
-        {"form": form, "formset": formset, "coach": coach},
-    )
-
-
-@login_required
-def profile_view(request):
-    """Страница личного профиля пользователя с его информацией."""
-    profile: UserProfile | None = getattr(request.user, "profile", None)
-    athlete = profile.athlete if profile else None
-    coach = profile.coach if profile else None
-
-    athlete_results = []
-    coach_teams = []
-
-    if athlete:
-        athlete_results = (
-            Result.objects.filter(athlete=athlete)
-            .select_related("heat", "heat__venue")
-            .order_by("-heat__start_time")
-        )
-    if coach:
-        coach_teams = coach.teams.prefetch_related("athletes").all()
-
-    context = {
-        "profile": profile,
-        "role": get_user_role(request.user),
-        "athlete": athlete,
-        "coach": coach,
-        "athlete_results": athlete_results,
-        "coach_teams": coach_teams,
-    }
-    return render(request, "competitions/auth/profile.html", context)
-
-
-@login_required
-def profile_edit_view(request):
-    """Редактирование личной информации пользователя."""
-    profile: UserProfile | None = getattr(request.user, "profile", None)
-    athlete = profile.athlete if profile else None
-    coach = profile.coach if profile else None
-
-    if request.method == "POST":
-        user_form = UserAccountUpdateForm(request.POST, instance=request.user)
-        entity_form = None
-
-        if athlete:
-            entity_form = AthleteProfileUpdateForm(request.POST, instance=athlete)
-        elif coach:
-            entity_form = CoachProfileUpdateForm(request.POST, instance=coach)
-
-        is_valid = user_form.is_valid() and (
-            entity_form is None or entity_form.is_valid()
-        )
-        if is_valid:
-            user_form.save()
-            if entity_form:
-                entity_form.save()
-            messages.success(request, "Профиль успешно обновлён!")
-            return redirect("competitions:profile")
-    else:
-        user_form = UserAccountUpdateForm(instance=request.user)
-        entity_form = None
-        if athlete:
-            entity_form = AthleteProfileUpdateForm(instance=athlete)
-        elif coach:
-            entity_form = CoachProfileUpdateForm(instance=coach)
-
-    return render(
-        request,
-        "competitions/auth/profile_edit.html",
-        {
-            "user_form": user_form,
-            "entity_form": entity_form,
-            "profile": profile,
-        },
-    )
-
-
-@role_required(UserRole.COACH)
-@require_POST
-def coach_cancel_entry_view(request, result_id: int):
-    profile: UserProfile | None = getattr(request.user, "profile", None)
-    coach = profile.coach if profile else None
-
-    if not coach:
-        messages.error(
-            request,
-            "К вашему аккаунту не привязана карточка тренера. Обратитесь к организатору.",
-        )
-        return redirect("competitions:home")
-
-    entry = get_object_or_404(
-        Result.objects.select_related("athlete", "athlete__team", "heat"),
-        pk=result_id,
-        athlete__team__coach=coach,
-    )
-
-    if entry.final_time or entry.split_time:
-        messages.error(
-            request,
-            "Нельзя отменить заявку, по которой уже внесены результаты заплыва.",
-        )
-        return redirect("competitions:coach_apply")
-
-    athlete_name = str(entry.athlete)
-    heat_title = str(entry.heat)
-    entry.delete()
-    messages.info(
-        request, f"Заявка спортсмена {athlete_name} на «{heat_title}» отменена."
-    )
-    return redirect("competitions:coach_apply")

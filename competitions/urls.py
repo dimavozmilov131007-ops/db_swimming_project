@@ -18,7 +18,10 @@ urlpatterns = [
     path("teams/", views.team_list_view, name="team_list"),
     path("athletes/", views.athlete_list_view, name="athlete_list"),
     path("results/", views.result_list_view, name="result_list"),
-    # Заявки спортсмена и тренера
+    # Профиль пользователя
+    path("profile/", views.profile_view, name="profile"),
+    path("profile/edit/", views.profile_edit_view, name="profile_edit"),
+    # Заявки и отмены спортсмена и тренера
     path("apply/athlete/", views.athlete_apply_view, name="athlete_apply"),
     path(
         "apply/athlete/<int:heat_id>/",
@@ -30,6 +33,19 @@ urlpatterns = [
         "apply/coach/<int:heat_id>/",
         views.coach_apply_team_view,
         name="coach_apply_heat",
+    ),
+    path(
+        "apply/coach/team/add/", views.coach_team_create_view, name="coach_team_create"
+    ),
+    path(
+        "apply/athlete/cancel/<int:result_id>/",
+        views.athlete_cancel_entry_view,
+        name="athlete_cancel_entry",
+    ),
+    path(
+        "apply/coach/cancel/<int:result_id>/",
+        views.coach_cancel_entry_view,
+        name="coach_cancel_entry",
     ),
     # CRUD организатора: Корпуса
     path("manage/venues/", views.organizer_venue_list, name="org_venues"),
@@ -106,21 +122,5 @@ urlpatterns = [
         "manage/results/<int:pk>/delete/",
         views.organizer_result_delete,
         name="org_result_delete",
-    ),
-    path(
-        "apply/coach/team/add/", views.coach_team_create_view, name="coach_team_create"
-    ),
-    path(
-        "apply/athlete/cancel/<int:result_id>/",
-        views.athlete_cancel_entry_view,
-        name="athlete_cancel_entry",
-    ),
-    # Профиль пользователя
-    path("profile/", views.profile_view, name="profile"),
-    path("profile/edit/", views.profile_edit_view, name="profile_edit"),
-    path(
-        "apply/coach/cancel/<int:result_id>/",
-        views.coach_cancel_entry_view,
-        name="coach_cancel_entry",
     ),
 ]

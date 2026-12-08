@@ -189,6 +189,69 @@ class UserRegistrationForm(StyledFormMixin, UserCreationForm):
         return user
 
 
+class UserAccountUpdateForm(StyledFormMixin, forms.ModelForm):
+    """Редактирование базовых данных аккаунта пользователя."""
+
+    email = forms.EmailField(label="Email", required=False)
+
+    class Meta:
+        model = User
+        fields = ["email"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._init_styles()
+
+
+class AthleteProfileUpdateForm(StyledFormMixin, forms.ModelForm):
+    """Редактирование данных карточки спортсмена."""
+
+    class Meta:
+        model = Athlete
+        fields = [
+            "last_name",
+            "first_name",
+            "middle_name",
+            "gender",
+            "birth_date",
+            "rank",
+            "team",
+        ]
+        widgets = {
+            "birth_date": forms.DateInput(attrs={"type": "date"}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance and self.instance.pk and self.instance.birth_date:
+            self.initial["birth_date"] = self.instance.birth_date.strftime("%Y-%m-%d")
+        self._init_styles()
+
+
+class CoachProfileUpdateForm(StyledFormMixin, forms.ModelForm):
+    """Редактирование данных карточки тренера."""
+
+    class Meta:
+        model = Coach
+        fields = [
+            "last_name",
+            "first_name",
+            "middle_name",
+            "gender",
+            "birth_date",
+            "experience",
+        ]
+        widgets = {
+            "birth_date": forms.DateInput(attrs={"type": "date"}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance and self.instance.pk and self.instance.birth_date:
+            self.initial["birth_date"] = self.instance.birth_date.strftime("%Y-%m-%d")
+        self._init_styles()
+
+
 class AthleteSelfRegistrationForm(StyledFormMixin, forms.Form):
     """Заявка спортсмена на выбранный заплыв."""
 
@@ -473,67 +536,4 @@ class ResultForm(StyledFormMixin, forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self._init_styles()
-
-
-class UserAccountUpdateForm(StyledFormMixin, forms.ModelForm):
-    """Редактирование базовых данных аккаунта пользователя."""
-
-    email = forms.EmailField(label="Email", required=False)
-
-    class Meta:
-        model = User
-        fields = ["email"]
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self._init_styles()
-
-
-class AthleteProfileUpdateForm(StyledFormMixin, forms.ModelForm):
-    """Редактирование данных карточки спортсмена."""
-
-    class Meta:
-        model = Athlete
-        fields = [
-            "last_name",
-            "first_name",
-            "middle_name",
-            "gender",
-            "birth_date",
-            "rank",
-            "team",
-        ]
-        widgets = {
-            "birth_date": forms.DateInput(attrs={"type": "date"}),
-        }
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        if self.instance and self.instance.pk and self.instance.birth_date:
-            self.initial["birth_date"] = self.instance.birth_date.strftime("%Y-%m-%d")
-        self._init_styles()
-
-
-class CoachProfileUpdateForm(StyledFormMixin, forms.ModelForm):
-    """Редактирование данных карточки тренера."""
-
-    class Meta:
-        model = Coach
-        fields = [
-            "last_name",
-            "first_name",
-            "middle_name",
-            "gender",
-            "birth_date",
-            "experience",
-        ]
-        widgets = {
-            "birth_date": forms.DateInput(attrs={"type": "date"}),
-        }
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        if self.instance and self.instance.pk and self.instance.birth_date:
-            self.initial["birth_date"] = self.instance.birth_date.strftime("%Y-%m-%d")
         self._init_styles()
